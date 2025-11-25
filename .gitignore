@@ -7,6 +7,7 @@ __pycache__/
 # Entorno virtual
 venv/
 env/
+.venv/
 
 # Archivos de configuración del editor
 .vscode/
@@ -18,3 +19,6 @@ data/*
 
 # Archivos de sistema
 .DS_Store
+
+# Archivos de la simulación
+*.gif
