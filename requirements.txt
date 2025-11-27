@@ -1,7 +1,4 @@
-# Librerías para cálculo numérico y vectorial
-numpy
-
-# Librerías para visualización y animación
-matplotlib
-
-Pillow
+numpy>=1.21.0
+matplotlib>=3.4.0
+pillow>=8.0.0
+scipy>=1.7.0

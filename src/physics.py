@@ -2,11 +2,11 @@
 
 """
 Módulo para todas las funciones relacionadas con el cálculo de fuerzas
-según nuestro modelo físico.
+y derivadas del estado para la integración numérica (Scipy).
 """
 
 import numpy as np
-from . import constants as const
+from . import constants as const 
 
 def calcular_fuerzas_netas(posiciones, velocidades):
     """
@@ -45,7 +45,6 @@ def calcular_fuerzas_netas(posiciones, velocidades):
         # Magnitud de la fuerza de resorte (Ley de Hooke)
         magnitud_fuerza = const.K_RESORTE * (distancia - const.LONGITUD_ESLABON)
         
-        # **AQUÍ SE DEFINE LA VARIABLE CORRECTAMENTE**
         # Se calcula el vector completo de la fuerza del resorte
         fuerza_resorte = magnitud_fuerza * direccion
         
@@ -59,8 +58,6 @@ def calcular_fuerzas_netas(posiciones, velocidades):
     fuerzas_netas += fuerza_amortiguamiento
     
     # --- 4. APLICAR LA FUERZA DE LA FUENTE (REACCIÓN ANÓMALA) ---
-    # Esta es la física clave del proyecto.
-    # Buscamos el primer eslabón que está siendo levantado de la pila.
     # Iteramos desde el final de la cadena hacia el principio.
     for i in range(num_eslabones - 1, 0, -1):
         # Condición: El eslabón está en la pila Y se está moviendo hacia arriba.
@@ -79,3 +76,46 @@ def calcular_fuerzas_netas(posiciones, velocidades):
             break
 
     return fuerzas_netas
+
+def obtener_derivadas(t, estado_concatenado):
+    """
+    Función requerida por scipy.integrate.solve_ivp.
+    Calcula dS/dt dado el estado actual S.
+    
+    Args:
+        t (float): El tiempo actual de la simulación.
+        estado_concatenado (np.ndarray): Vector 1D que contiene [posiciones, velocidades].
+        
+    Returns:
+        np.ndarray: Vector 1D con las derivadas [velocidades, aceleraciones].
+    """
+    # 1. DESEMPAQUETAR EL ESTADO
+    # El vector viene plano, necesitamos reconstruir la forma (N, 2)
+    N = const.NUM_ESLABONES
+    mitad = 2 * N
+    
+    # Extraemos y re-formamos
+    posiciones_planas = estado_concatenado[:mitad]
+    velocidades_planas = estado_concatenado[mitad:]
+    
+    posiciones = posiciones_planas.reshape((N, 2))
+    velocidades = velocidades_planas.reshape((N, 2))
+    
+    # 2. CALCULAR FUERZAS
+    fuerzas = calcular_fuerzas_netas(posiciones, velocidades)
+    
+    # 3. CALCULAR DERIVADAS
+    # a) Derivada de la posición (dr/dt) es la velocidad
+    d_posicion_dt = velocidades  
+    
+    # b) Derivada de la velocidad (dv/dt) es la aceleración (F/m)
+    d_velocidad_dt = fuerzas / const.MASA_ESLABON 
+    
+    # 4. APLANAR Y CONCATENAR PARA SCIPY
+    # Scipy espera un vector 1D plano de vuelta
+    d_estado_dt = np.concatenate([
+        d_posicion_dt.flatten(), # Primero las derivadas de posición (velocidades)
+        d_velocidad_dt.flatten() # Luego las derivadas de velocidad (aceleraciones)
+    ])
+    
+    return d_estado_dt
