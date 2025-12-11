@@ -1,27 +1,52 @@
 # src/constants.py
-
-"""
-Módulo para definir todas las constantes físicas y de simulación del proyecto.
-Centralizar las constantes aquí permite modificar los parámetros del experimento
-fácilmente sin alterar la lógica del código.
-"""
-
 import numpy as np
 
-m = 0.05            # Masa en kg
-L_0 = 0.05          # Longitud natural del resorte
-k = 1000.0          # Constante de los resortes
-k_ground = 1000000.0  # Constante del suelo
-dt =  0.001         # Paso de tiempo
-g = 9.778           # Gravedad en Bogotá/Colombia UNAL
-# Se necesita una fricción viscosa
-gamma = 0.1
+"""
+MÓDULO DE CONSTANTES FÍSICAS Y GEOMÉTRICAS
+------------------------------------------
+Define los parámetros que gobiernan la simulación del Efecto Mould.
+Los valores han sido ajustados experimentalmente para garantizar estabilidad numérica
+y la aparición del fenómeno de "fuente de cadena".
+"""
 
-N = 50              # Cantidad de masas
+# --- PARÁMETROS DE LA CADENA ---
+N = 700                 # Número total de eslabones (masas puntuales)
+m = 0.005               # Masa de cada eslabón [kg]
+L_0 = 0.025             # Longitud natural del resorte entre masas [m]
+bead_radius = 0.005     # Radio físico de la masa para colisiones [m]
 
-# En simulaciones físicas, el suelo se suele modelar como un resorte
-#   muy rígido que solo se activa cuando penetras la superficie.
-# Si y < 0, aplicamos una fuerza hacia arriba:
-#   F_{suelo} = -k_{suelo} * y 
-#       (Como y es negativo, la fuerza será positiva/hacia arriba).
+# --- PARÁMETROS DE FUERZAS INTERNAS ---
+# Rigidez Axial (Hooke): Evita que la cadena se estire como un elástico.
+k_spring = 2000.0       # [N/m]
 
+# Rigidez a la Flexión (Bending Stiffness):
+# CRÍTICO PARA EL EFECTO MOULD. Penaliza que la cadena se doble demasiado.
+# Esto obliga a la cadena a abrir su radio de giro al salir del vaso.
+k_stiff = 150.0         # [N/rad]
+delta_offset = 0.3      # Tolerancia de curvatura antes de aplicar fuerza
+
+# --- PARÁMETROS DEL ENTORNO ---
+g = 9.81                # Aceleración gravitacional [m/s^2]
+gamma_air = 0.01        # Coeficiente de fricción viscosa con el aire (Bajo para conservar energía)
+
+# Interacción con Superficies (Suelo/Paredes)
+k_ground = 8000.0       # Rigidez de las paredes (Penalización por penetración) [N/m]
+gamma_ground = 0.05      # Fricción/Amortiguamiento al chocar con superficies
+
+# --- GEOMETRÍA DEL EXPERIMENTO (EL VASO) ---
+H_table = 2.0           # Altura de la base del vaso [m]
+H_vaso_height = 0.2     # Altura de las paredes del vaso [m]
+H_vaso_top = H_table + H_vaso_height
+
+# Definición de las paredes en el eje X
+X_wall_left = -0.15     # Pared izquierda
+X_wall_inner = 0.15     # Pared derecha (Cara interna)
+X_wall_outer = 0.25     # Pared derecha (Cara externa/Grosor)
+
+# El "Rodillo" o Borde del Vaso
+# Se modela como un círculo para permitir un flujo suave de la cadena.
+rim_radius = 0.05       # Radio del borde [m]
+rim_center = np.array([X_wall_inner + rim_radius, H_vaso_top])
+
+# --- CONTROL DE SIMULACIÓN ---
+dt_min = 0.0001         # Paso de tiempo sugerido para la integración

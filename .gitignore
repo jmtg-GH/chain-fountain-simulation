@@ -7,6 +7,7 @@ __pycache__/
 # Entorno virtual
 venv/
 env/
+.venv/
 
 # Archivos de configuración del editor
 .vscode/
@@ -15,6 +16,7 @@ env/
 # Resultados de la simulación (queremos mantener el repo limpio)
 data/*
 !data/.gitkeep
+*.gif
 
 # Archivos de sistema
 .DS_Store
