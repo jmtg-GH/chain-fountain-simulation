@@ -1,47 +1,52 @@
 # src/constants.py
-
-"""
-Módulo para definir todas las constantes físicas y de simulación del proyecto.
-Centralizar las constantes aquí permite modificar los parámetros del experimento
-fácilmente sin alterar la lógica del código.
-"""
-
 import numpy as np
 
-# --- Constantes Físicas ---
-GRAVEDAD = np.array([0.0, -9.778])  # Aceleración gravitacional en m/s^2 (vector 2D)
+"""
+MÓDULO DE CONSTANTES FÍSICAS Y GEOMÉTRICAS
+------------------------------------------
+Define los parámetros que gobiernan la simulación del Efecto Mould.
+Los valores han sido ajustados experimentalmente para garantizar estabilidad numérica
+y la aparición del fenómeno de "fuente de cadena".
+"""
 
-# --- Parámetros de la Cadena ---
-NUM_ESLABONES = 50              # (N) Número de masas puntuales en la cadena
-MASA_TOTAL = 0.5                # (M) Masa total de la cadena en kg
-LONGITUD_TOTAL = 1.0            # (L) Longitud total de la cadena en m
+# --- PARÁMETROS DE LA CADENA ---
+N = 700                 # Número total de eslabones (masas puntuales)
+m = 0.005               # Masa de cada eslabón [kg]
+L_0 = 0.025             # Longitud natural del resorte entre masas [m]
+bead_radius = 0.005     # Radio físico de la masa para colisiones [m]
 
-# --- Parámetros Derivados (calculados a partir de los anteriores) ---
-MASA_ESLABON = MASA_TOTAL / NUM_ESLABONES  # (m) Masa de un solo eslabón
-LONGITUD_ESLABON = LONGITUD_TOTAL / (NUM_ESLABONES - 1) if NUM_ESLABONES > 1 else 0 # (L0) Longitud de reposo
+# --- PARÁMETROS DE FUERZAS INTERNAS ---
+# Rigidez Axial (Hooke): Evita que la cadena se estire como un elástico.
+k_spring = 2000.0       # [N/m]
 
-# --- Parámetros de la Simulación ---
-DT = 0.0001                     # (dt) Paso de tiempo en segundos. Un valor pequeño para estabilidad.
-TIEMPO_TOTAL_SIM = 5.0          # Tiempo total a simular en segundos
+# Rigidez a la Flexión (Bending Stiffness):
+# CRÍTICO PARA EL EFECTO MOULD. Penaliza que la cadena se doble demasiado.
+# Esto obliga a la cadena a abrir su radio de giro al salir del vaso.
+k_stiff = 150.0         # [N/rad]
+delta_offset = 0.3      # Tolerancia de curvatura antes de aplicar fuerza
 
-# --- Parámetros del Modelo Físico ---
-K_RESORTE = 1e4                 # Constante de rigidez del resorte (muy alta para simular un eslabón rígido)
-COEF_AMORTIGUAMIENTO = 5.0      # (gamma) Coeficiente para disipar energía y estabilizar la simulación.
+# --- PARÁMETROS DEL ENTORNO ---
+g = 9.81                # Aceleración gravitacional [m/s^2]
+gamma_air = 0.01        # Coeficiente de fricción viscosa con el aire (Bajo para conservar energía)
 
-# --- Parámetros Derivados ---
-MASA_ESLABON = MASA_TOTAL / NUM_ESLABONES
-LONGITUD_ESLABON = LONGITUD_TOTAL / (NUM_ESLABONES - 1) if NUM_ESLABONES > 1 else 0
-DENSIDAD_LINEAL = MASA_TOTAL / LONGITUD_TOTAL # (lambda) Densidad de masa lineal en kg/m
+# Interacción con Superficies (Suelo/Paredes)
+k_ground = 8000.0       # Rigidez de las paredes (Penalización por penetración) [N/m]
+gamma_ground = 0.05      # Fricción/Amortiguamiento al chocar con superficies
 
-# ... (constantes existentes) ...
+# --- GEOMETRÍA DEL EXPERIMENTO (EL VASO) ---
+H_table = 2.0           # Altura de la base del vaso [m]
+H_vaso_height = 0.2     # Altura de las paredes del vaso [m]
+H_vaso_top = H_table + H_vaso_height
 
-# --- Parámetros del Modelo Físico ---
-K_RESORTE = 1e4
-COEF_AMORTIGUAMIENTO = 5.0
-# Umbral de altura para considerar que un eslabón está "en la pila"
-ALTURA_PILA_UMBRAL = LONGITUD_ESLABON * 2.0
+# Definición de las paredes en el eje X
+X_wall_left = -0.15     # Pared izquierda
+X_wall_inner = 0.15     # Pared derecha (Cara interna)
+X_wall_outer = 0.25     # Pared derecha (Cara externa/Grosor)
 
-# --- Parámetros del Escenario ---
-# Coordenadas 'x' de las paredes del recipiente
-CONTENEDOR_X_MIN = 0.0
-CONTENEDOR_X_MAX = 0.2
+# El "Rodillo" o Borde del Vaso
+# Se modela como un círculo para permitir un flujo suave de la cadena.
+rim_radius = 0.05       # Radio del borde [m]
+rim_center = np.array([X_wall_inner + rim_radius, H_vaso_top])
+
+# --- CONTROL DE SIMULACIÓN ---
+dt_min = 0.0001         # Paso de tiempo sugerido para la integración
